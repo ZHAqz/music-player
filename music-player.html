@@ -195,7 +195,7 @@ input[type=text]:focus{border-color:var(--accent)}
 }
 
 /* 通用滑块 */
-#volume, #progress{
+#volume, #progress, #brightness{
   -webkit-appearance:none;
   appearance:none;
   height:20px;
@@ -207,7 +207,8 @@ input[type=text]:focus{border-color:var(--accent)}
   display:block;
 }
 #volume::-webkit-slider-runnable-track,
-#progress::-webkit-slider-runnable-track{
+#progress::-webkit-slider-runnable-track,
+#brightness::-webkit-slider-runnable-track{
   height:4px;border-radius:2px;
   background:linear-gradient(
     to right,
@@ -218,7 +219,8 @@ input[type=text]:focus{border-color:var(--accent)}
   );
 }
 #volume::-webkit-slider-thumb,
-#progress::-webkit-slider-thumb{
+#progress::-webkit-slider-thumb,
+#brightness::-webkit-slider-thumb{
   -webkit-appearance:none;
   appearance:none;
   width:3px;height:16px;
@@ -226,11 +228,14 @@ input[type=text]:focus{border-color:var(--accent)}
   margin-top:-6px;cursor:pointer;
 }
 #volume::-moz-range-track,
-#progress::-moz-range-track{height:4px;border-radius:2px;background:#d9d9d9}
+#progress::-moz-range-track,
+#brightness::-moz-range-track{height:4px;border-radius:2px;background:#d9d9d9}
 #volume::-moz-range-progress,
-#progress::-moz-range-progress{height:4px;border-radius:2px;background:var(--accent)}
+#progress::-moz-range-progress,
+#brightness::-moz-range-progress{height:4px;border-radius:2px;background:var(--accent)}
 #volume::-moz-range-thumb,
-#progress::-moz-range-thumb{width:3px;height:16px;background:var(--accent);border-radius:1px;border:none;cursor:pointer}
+#progress::-moz-range-thumb,
+#brightness::-moz-range-thumb{width:3px;height:16px;background:var(--accent);border-radius:1px;border:none;cursor:pointer}
 
 .tool-btn{
   flex-shrink:0;
@@ -376,6 +381,24 @@ input[type=text]:focus{border-color:var(--accent)}
   -webkit-tap-highlight-color:transparent;
 }
 .accent-swatch.active{outline:2px solid #222;outline-offset:2px}
+
+/* 屏幕亮度 */
+.brightness-head{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:2px;
+}
+.brightness-head .settings-label{margin:0}
+.brightness-value{
+  font-size:12px;color:#888;
+  font-variant-numeric:tabular-nums;
+}
+.brightness-row{display:flex;align-items:center;gap:10px}
+.brightness-row #brightness{flex:1;min-width:0}
+.brightness-icon{
+  flex-shrink:0;color:#b3b3b3;
+  display:inline-flex;align-items:center;justify-content:center;
+}
+.brightness-icon svg{width:16px;height:16px;display:block}
 
 /* 进度条行 */
 .progress-row{
@@ -562,6 +585,21 @@ body.fs-collapse .right-top{overflow:hidden}
 }
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
+/* 屏幕亮度遮罩：box-shadow 铺满整屏，元素内部留空；
+   调整亮度时把这块空白移到控制条位置，其余界面（含设置菜单、二级菜单）同步变暗；
+   圆角让保亮区域呈圆角矩形，松手后空白收回左上角，控制条也一起变暗 */
+.dim-overlay{
+  position:fixed;
+  left:-10px;top:-10px;
+  width:0;height:0;
+  border-radius:12px;
+  box-shadow:0 0 0 200vmax #000;
+  opacity:0;
+  pointer-events:none;
+  z-index:2000;
+  will-change:opacity;
+}
+
 .overlay{
   position:fixed;inset:0;background:rgba(0,0,0,.35);
   z-index:500;display:flex;justify-content:center;
@@ -652,7 +690,8 @@ body.dark-mode .tool-btn.sleep-btn .sleep-remain{color:var(--accent-light)}
 body.dark-mode .controls button{color:var(--accent-light)}
 
 body.dark-mode #volume::-webkit-slider-runnable-track,
-body.dark-mode #progress::-webkit-slider-runnable-track{
+body.dark-mode #progress::-webkit-slider-runnable-track,
+body.dark-mode #brightness::-webkit-slider-runnable-track{
   background:linear-gradient(
     to right,
     var(--accent) 0%,
@@ -662,7 +701,8 @@ body.dark-mode #progress::-webkit-slider-runnable-track{
   );
 }
 body.dark-mode #volume::-moz-range-track,
-body.dark-mode #progress::-moz-range-track{background:#3a3f4b}
+body.dark-mode #progress::-moz-range-track,
+body.dark-mode #brightness::-moz-range-track{background:#3a3f4b}
 
 body.dark-mode .vol-popup{
   background:#1e1e1e;border-color:#2c313c;
@@ -675,6 +715,8 @@ body.dark-mode .settings-menu{
 }
 body.dark-mode .settings-title{color:#e9ecf2}
 body.dark-mode .settings-label{color:#8a91a3}
+body.dark-mode .brightness-value{color:#8a91a3}
+body.dark-mode .brightness-icon{color:#6b7285}
 body.dark-mode .settings-close-btn{color:#8a91a3}
 body.dark-mode .settings-close-btn:active{background:#2c313c;color:var(--accent-light)}
 body.dark-mode .theme-switch{background:#3a3f4b}
@@ -826,6 +868,19 @@ body.dark-mode .card.fullscreen{
           <button type="button" class="theme-switch" id="browserFsToggle" role="switch" aria-checked="false" aria-label="全屏显示"></button>
         </div>
 
+        <div class="settings-group" id="brightnessGroup">
+          <div class="brightness-head">
+            <span class="settings-label">屏幕亮度</span>
+            <span class="brightness-value" id="brightnessValue">100%</span>
+          </div>
+          <div class="brightness-row">
+            <span class="brightness-icon" aria-hidden="true">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path fill="none" d="M0 0h24v24H0z"></path><path d="M12 18C8.68629 18 6 15.3137 6 12C6 8.68629 8.68629 6 12 6C15.3137 6 18 8.68629 18 12C18 15.3137 15.3137 18 12 18ZM12 16C14.2091 16 16 14.2091 16 12C16 9.79086 14.2091 8 12 8C9.79086 8 8 9.79086 8 12C8 14.2091 9.79086 16 12 16ZM11 1H13V4H11V1ZM11 20H13V23H11V20ZM3.51472 4.92893L4.92893 3.51472L7.05025 5.63604L5.63604 7.05025L3.51472 4.92893ZM16.9497 18.364L18.364 16.9497L20.4853 19.0711L19.0711 20.4853L16.9497 18.364ZM19.0711 3.51472L20.4853 4.92893L18.364 7.05025L16.9497 5.63604L19.0711 3.51472ZM5.63604 16.9497L7.05025 18.364L4.92893 20.4853L3.51472 19.0711L5.63604 16.9497ZM23 11V13H20V11H23ZM4 11V13H1V11H4Z"></path></svg>
+            </span>
+            <input type="range" id="brightness" min="10" max="100" step="1" value="100" aria-label="屏幕亮度">
+          </div>
+        </div>
+
         <div class="settings-group">
           <div class="settings-label">主题颜色</div>
           <div class="accent-row">
@@ -893,6 +948,7 @@ body.dark-mode .card.fullscreen{
 </div>
 
 <audio id="audio" preload="metadata"></audio>
+<div id="dimOverlay" class="dim-overlay" aria-hidden="true"></div>
 <div id="toast" class="toast"></div>
 
 <!-- 文件项浮动菜单 -->
@@ -943,6 +999,7 @@ body.dark-mode .card.fullscreen{
       <li>本机文件导入，关闭页面后失效</li>
       <li>自动解析 MP3 内嵌 CHAP 章节</li>
       <li>设置与播放数据仅保存在本机浏览器</li>
+      <li>设置中可调节屏幕亮度（遮罩压暗页面）</li>
     </ul>
   </div>
 </div>
@@ -975,6 +1032,7 @@ body.dark-mode .card.fullscreen{
   var LS_SLEEP_FINISH = 'mp3_album_player_sleep_finish';
   var LS_ACCENT = 'mp3_album_player_accent';
   var LS_ACCENT_RECENT = 'mp3_album_player_accent_recent';
+  var LS_BRIGHTNESS = 'mp3_album_player_brightness';
   var LS_FAVORITES = 'mp3_album_player_favorites_v1';
 
   var tracks = [];
@@ -1034,6 +1092,10 @@ body.dark-mode .card.fullscreen{
   var accentInput = document.getElementById('accentInput');
   var accentApplyBtn = document.getElementById('accentApplyBtn');
   var accentRecentEl = document.getElementById('accentRecent');
+  var brightnessEl = document.getElementById('brightness');
+  var brightnessValueEl = document.getElementById('brightnessValue');
+  var brightnessGroupEl = document.getElementById('brightnessGroup');
+  var dimOverlay = document.getElementById('dimOverlay');
   var itemMenu = document.getElementById('itemMenu');
   var sleepRemainEl = null;
 
@@ -1318,6 +1380,115 @@ body.dark-mode .card.fullscreen{
   sleepFinishToggle.addEventListener('click', function () {
     applySleepFinish(!sleepFinishCurrent);
   });
+
+  /* ---------------- 屏幕亮度 ---------------- */
+  /* 浏览器无法改变设备背光，这里用全屏黑色蒙层压暗页面，数值持久化 */
+  var BRIGHTNESS_MIN = 10;
+  var BRIGHTNESS_MAX = 100;
+  var savedBrightness = BRIGHTNESS_MAX;
+  try {
+    var storedBrightness = parseInt(localStorage.getItem(LS_BRIGHTNESS), 10);
+    if (isFinite(storedBrightness)) {
+      savedBrightness = Math.max(BRIGHTNESS_MIN, Math.min(BRIGHTNESS_MAX, storedBrightness));
+    }
+  } catch (e) {}
+
+  function applyBrightness(value, persist) {
+    var pct = Math.round(parseFloat(value));
+    if (!isFinite(pct)) pct = BRIGHTNESS_MAX;
+    pct = Math.max(BRIGHTNESS_MIN, Math.min(BRIGHTNESS_MAX, pct));
+    dimOverlay.style.opacity = ((BRIGHTNESS_MAX - pct) / BRIGHTNESS_MAX).toFixed(3);
+    brightnessEl.value = String(pct);
+    brightnessEl.style.setProperty(
+      '--pct',
+      ((pct - BRIGHTNESS_MIN) / (BRIGHTNESS_MAX - BRIGHTNESS_MIN) * 100) + '%'
+    );
+    brightnessValueEl.textContent = pct + '%';
+    brightnessEl.setAttribute('aria-valuetext', pct + '%');
+    savedBrightness = pct;
+    if (persist) {
+      try { localStorage.setItem(LS_BRIGHTNESS, String(pct)); } catch (e) {}
+    }
+  }
+
+  applyBrightness(savedBrightness, false);
+  brightnessEl.addEventListener('input', function () {
+    applyBrightness(brightnessEl.value, false);
+  });
+  brightnessEl.addEventListener('change', function () {
+    applyBrightness(brightnessEl.value, true);
+  });
+
+  /* 调整亮度时，遮罩只在控制条位置留出透明窗口，让控制条保持原亮度；
+     其余区域（设置菜单、添加文件二级菜单、重命名/删除菜单等）实时变暗。
+     松开鼠标左键或手指（键盘调整则是松开按键）后窗口收起，控制条也一起变暗。 */
+  var brightnessAdjusting = false;
+  var BRIGHTNESS_HOLE_PAD = 6;
+
+  function updateBrightnessHole() {
+    if (!brightnessAdjusting) {
+      dimOverlay.style.left = '-10px';
+      dimOverlay.style.top = '-10px';
+      dimOverlay.style.width = '0px';
+      dimOverlay.style.height = '0px';
+      return;
+    }
+    var rect = brightnessGroupEl.getBoundingClientRect();
+    dimOverlay.style.left = (rect.left - BRIGHTNESS_HOLE_PAD) + 'px';
+    dimOverlay.style.top = (rect.top - BRIGHTNESS_HOLE_PAD) + 'px';
+    dimOverlay.style.width = (rect.width + BRIGHTNESS_HOLE_PAD * 2) + 'px';
+    dimOverlay.style.height = (rect.height + BRIGHTNESS_HOLE_PAD * 2) + 'px';
+  }
+
+  function setBrightnessAdjusting(on) {
+    if (brightnessAdjusting === on) {
+      if (on) updateBrightnessHole();
+      return;
+    }
+    brightnessAdjusting = on;
+    updateBrightnessHole();
+  }
+
+  updateBrightnessHole();
+
+  brightnessEl.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    setBrightnessAdjusting(true);
+  });
+  ['pointerup', 'pointercancel'].forEach(function (evt) {
+    window.addEventListener(evt, function () {
+      setBrightnessAdjusting(false);
+    });
+  });
+  window.addEventListener('blur', function () {
+    setBrightnessAdjusting(false);
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) setBrightnessAdjusting(false);
+  });
+
+  var BRIGHTNESS_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'];
+  brightnessEl.addEventListener('keydown', function (e) {
+    if (BRIGHTNESS_KEYS.indexOf(e.key) < 0) return;
+    setBrightnessAdjusting(true);
+  });
+  brightnessEl.addEventListener('keyup', function (e) {
+    if (BRIGHTNESS_KEYS.indexOf(e.key) < 0) return;
+    setBrightnessAdjusting(false);
+  });
+  brightnessEl.addEventListener('blur', function () {
+    setBrightnessAdjusting(false);
+  });
+
+  function refreshBrightnessHole() {
+    if (brightnessAdjusting) updateBrightnessHole();
+  }
+  window.addEventListener('scroll', refreshBrightnessHole, true);
+  window.addEventListener('resize', refreshBrightnessHole);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', refreshBrightnessHole);
+    window.visualViewport.addEventListener('scroll', refreshBrightnessHole);
+  }
 
   function setVolumeValue(v) {
     volumeEl.value = v;
