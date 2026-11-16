@@ -11,6 +11,7 @@
 - [播放器功能](#播放器功能)
 - [快速开始](#快速开始)
 - [播放器使用说明](#播放器使用说明)
+- [可复用播放器组件（player/）](#可复用播放器组件player)
 - [merge.py 用法](#mergepy-用法)
 - [数据与持久化](#数据与持久化)
 - [文件导入方法（供复用）](FILE-IMPORT.md)
@@ -91,6 +92,29 @@
 - 点击收藏歌曲即可播放；上一首/下一首、播放结束会在收藏列表内切换，并受当前播放模式影响。
 - 播放收藏时会在后台同时解析当前收藏和下一首收藏所在的专辑章节，减少跨专辑切换的等待。
 - 专辑文件被删除后收藏仍保留，列表里会标记“专辑文件已移除”；重新添加同一路径的专辑后可继续播放。
+
+## 可复用播放器组件（player/）
+
+`player/` 是从 `music-player.html` 抽离出的独立播放控制组件：保留进度条、播放顺序、暂停淡出、上一首/下一首、定时暂停、音量控制，以及设置中的深色模式、全屏显示、屏幕亮度、主题颜色、定时到点后播完当前歌曲和放大界面；**移除了章节（CHAP）、收藏和曲库管理**，播放队列由接入方提供。
+
+- 组件：[mini-player.js](player/mini-player.js)（UMD，全局 `MiniPlayer`）+ [mini-player.css](player/mini-player.css)
+- 单文件版：[mini-player.html](player/mini-player.html)，双击即用，内置播放列表、拖放导入和示例音轨
+- 演示：[demo.html](player/demo.html)，音轨由浏览器实时合成
+- 自检：[test.html](player/test.html)，36 项断言
+- 技术文档：[MINI-PLAYER.md](player/MINI-PLAYER.md)
+
+```html
+<div id="player"></div>
+<link rel="stylesheet" href="player/mini-player.css">
+<script src="player/mini-player.js"></script>
+<script>
+  new MiniPlayer('#player', {
+    tracks: ['audio/01.mp3', 'audio/02.mp3'],
+    volume: 70,
+    theme: 'auto'
+  });
+</script>
+```
 
 ## merge.py 用法
 
@@ -304,6 +328,7 @@ python merge.py "D:\music\专辑" "D:\music\合辑.mp3" --normalize never
 
 ```text
 music-player.html   播放器（单文件，无构建）
+player/             可复用的播放器组件（JS/CSS、单文件版、演示、自检、技术文档、截图）
 merge.py            合并 MP3、写入章节和歌词的工具
 FILE-IMPORT.md      文件导入方法说明（供其他项目复用）
 README.md           本文档
